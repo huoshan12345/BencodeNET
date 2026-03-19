@@ -1,4 +1,5 @@
-param ([bool]$norestore)
+param ([bool]$norestore = $false, [bool]$upload = $false)
+
 
 $ErrorActionPreference = "Stop"
 
@@ -45,14 +46,14 @@ if ($norestore -eq $true) {
 
 Invoke-Expression $command
 
-if ($Lastexitcode -ne 0) {
+if ($LastExitCode -ne 0) {
   throw "failed with exit code $LastExitCode"
 }
 
 Write-Output "Packing finished."
 
-if ($isGithub) {
-  Write-Output "Uploading..."
+if ($isGithub -or $upload -eq $true) {
+  Write-Output "Uploading to $source"
 
   $files = Get-ChildItem $pkgPath
   foreach ($file in $files) {
@@ -60,7 +61,7 @@ if ($isGithub) {
 
     # Push the .nupkg to NuGet.org (we will detect the .snupkg and push it for you)
     & dotnet nuget push $file -k $key --source $source -t 50 --skip-duplicate
-    if ($Lastexitcode -ne 0) {
+    if ($LastExitCode -ne 0) {
       throw "failed with exit code $LastExitCode"
     }
   }
